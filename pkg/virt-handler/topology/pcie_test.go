@@ -116,10 +116,10 @@ func TestGetPCIDeviceInfo(t *testing.T) {
 	// This test would require mocking the filesystem or creating temporary files
 	// For now, we'll test the basic structure
 	info := &PCIDeviceInfo{
-		ID:         1,
-		NUMANode:   0,
+		ID:          1,
+		NUMANode:    0,
 		DeviceClass: "0600",
-		Bandwidth:  16 * 1024 * 1024 * 1024,
+		Bandwidth:   16 * 1024 * 1024 * 1024,
 	}
 
 	if info.ID != 1 {

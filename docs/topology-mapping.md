@@ -12,6 +12,7 @@ This is the implementation of topology mapping in KubeVirt. It provides:
 - **CPU Topology Mapping**: Maps physical CPU topology (sockets, cores, threads) to virtual topology
 - **NUMA Topology Mapping**: Maps physical NUMA topology (cells, CPUs, memory) to virtual topology
 - **PCIe Topology Mapping**: Maps physical PCIe topology (root complexes, switches, bridges) to virtual topology
+- **Cache Topology Mapping**: Maps physical cache topology (L1, L2, L3 cache levels) to virtual topology
 - **Discovery Infrastructure**: Basic topology discovery with caching and thread safety
 - **Stub Implementations**: Placeholder implementations for memory, network, and storage topology
 
@@ -24,6 +25,7 @@ The topology discovery is implemented in the `pkg/virt-handler/topology/` packag
 - `cpu.go` - CPU topology discovery
 - `numa.go` - NUMA topology discovery
 - `pcie.go` - PCIe topology discovery
+- `cache.go` - Cache topology discovery
 - `memory.go` - Memory topology discovery (stub)
 - `network.go` - Network topology discovery (stub)
 - `storage.go` - Storage topology discovery (stub)
@@ -94,6 +96,42 @@ The following libvirt PCIe controller models are supported:
 - `pcie-root`: Root PCIe complex
 - `pcie-switch-upstream-port`: PCIe switch upstream port
 - `pcie-to-pci-bridge`: PCIe to PCI bridge
+
+## Cache Topology Mapping
+
+Cache topology mapping creates virtual cache configurations that reflect the physical host's CPU cache hierarchy, including L1, L2, and L3 cache levels.
+
+### Features
+
+- **Cache Level Mapping**: Maps physical cache levels (L1, L2, L3) to virtual cache levels
+- **Cache Type Support**: Supports unified, data, and instruction cache types
+- **Cache Policy Mapping**: Maps cache policies (write-back, write-through, write-around)
+- **Associativity Mapping**: Maps cache associativity (direct, associative, fully-associative)
+- **NUMA Affinity**: Maintains cache NUMA node associations
+- **Cache Sharing**: Tracks which CPUs share each cache level
+
+### Cache Configuration
+
+The following cache configurations are supported:
+
+- **Level**: Cache level (1, 2, 3, etc.)
+- **Type**: Cache type (unified, data, instruction)
+- **Size**: Cache size in bytes
+- **Line Size**: Cache line size in bytes
+- **Associativity**: Cache associativity configuration
+- **Policy**: Cache write policy
+- **Mode**: Libvirt cache mode (passthrough, emulate, disable)
+
+### Cache Discovery
+
+Cache topology is discovered by examining `/sys/devices/system/cpu/cpu*/cache/index*` directories, which contain:
+
+- `level`: Cache level
+- `type`: Cache type
+- `size`: Cache size
+- `coherency_line_size`: Cache line size
+- `ways_of_associativity`: Cache associativity
+- `write_policy`: Cache write policy
 
 ## Future Work
 

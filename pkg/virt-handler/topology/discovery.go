@@ -31,6 +31,7 @@ type TopologyDiscovery struct {
 	cpuTopology     *CPUTopology
 	numaTopology    *NUMATopology
 	pcieTopology    *PCIeTopology
+	cacheTopology   *CacheTopology
 	memoryTopology  *MemoryTopology
 	networkTopology *NetworkTopology
 	storageTopology *StorageTopology
@@ -78,6 +79,13 @@ func (td *TopologyDiscovery) DiscoverHostTopology() (*HostTopology, error) {
 		return nil, fmt.Errorf("failed to discover PCIe topology: %v", err)
 	}
 
+	// Discover cache topology
+	cacheTopology, err := td.DiscoverCacheTopology()
+	if err != nil {
+		log.Log.Reason(err).Error("Failed to discover cache topology")
+		return nil, fmt.Errorf("failed to discover cache topology: %v", err)
+	}
+
 	// Discover memory topology
 	memoryTopology, err := td.DiscoverMemoryTopology()
 	if err != nil {
@@ -104,6 +112,7 @@ func (td *TopologyDiscovery) DiscoverHostTopology() (*HostTopology, error) {
 		CPU:     cpuTopology,
 		NUMA:    numaTopology,
 		PCIe:    pcieTopology,
+		Cache:   cacheTopology,
 		Memory:  memoryTopology,
 		Network: networkTopology,
 		Storage: storageTopology,
@@ -143,6 +152,13 @@ func (td *TopologyDiscovery) GetPCIeTopology() *PCIeTopology {
 	td.discoveryMutex.RLock()
 	defer td.discoveryMutex.RUnlock()
 	return td.pcieTopology
+}
+
+// GetCacheTopology returns the discovered cache topology
+func (td *TopologyDiscovery) GetCacheTopology() *CacheTopology {
+	td.discoveryMutex.RLock()
+	defer td.discoveryMutex.RUnlock()
+	return td.cacheTopology
 }
 
 // GetMemoryTopology returns the discovered memory topology

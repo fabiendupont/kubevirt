@@ -54,6 +54,11 @@ func MapTopology(vmi *v1.VirtualMachineInstance, domain *api.DomainSpec, hostTop
 		return fmt.Errorf("failed to map PCIe topology: %v", err)
 	}
 
+	// Map cache topology
+	if err := mapCacheTopology(vmi, domain, hostTopology); err != nil {
+		return fmt.Errorf("failed to map cache topology: %v", err)
+	}
+
 	log.Log.Info("Topology mapping completed successfully")
 	return nil
 }
@@ -197,4 +202,59 @@ func mapPCIeTopology(vmi *v1.VirtualMachineInstance, domain *api.DomainSpec, hos
 	log.Log.Infof("Mapped PCIe topology: %d controllers", len(controllers))
 
 	return nil
+}
+
+// mapCacheTopology maps physical cache topology to virtual cache topology
+func mapCacheTopology(vmi *v1.VirtualMachineInstance, domain *api.DomainSpec, hostTopology *topology.HostTopology) error {
+	log.Log.Info("Mapping cache topology")
+
+	if hostTopology.Cache == nil {
+		log.Log.Warning("Host cache topology not available, skipping cache mapping")
+		return nil
+	}
+
+	// Create cache configuration for the domain
+	// Note: libvirt XML supports cache configuration in the CPU section
+	// We'll add cache information to the CPU configuration
+	if domain.CPU.Cache == nil {
+		domain.CPU.Cache = &api.CPUCache{}
+	}
+
+	// Map cache levels to virtual cache configuration
+	for _, cacheLevel := range hostTopology.Cache.Levels {
+		// For now, we'll use the first cache level as the primary cache configuration
+		// In a more sophisticated implementation, we'd map all cache levels
+		if cacheLevel.Level == 1 || domain.CPU.Cache.Level == 0 {
+			domain.CPU.Cache.Level = uint(cacheLevel.Level)
+			domain.CPU.Cache.Mode = mapCacheMode(cacheLevel.Type, cacheLevel.Policy)
+			
+			log.Log.Infof("Mapped cache level %d: type=%s, policy=%s", 
+				cacheLevel.Level, cacheLevel.Type, cacheLevel.Policy)
+			break
+		}
+	}
+
+	log.Log.Infof("Mapped cache topology: %d levels", len(hostTopology.Cache.Levels))
+
+	return nil
+}
+
+// mapCacheMode maps cache type and policy to libvirt cache mode
+func mapCacheMode(cacheType, policy string) string {
+	// Map cache type and policy to libvirt cache mode
+	// Libvirt supports: "passthrough", "emulate", "disable"
+	
+	switch cacheType {
+	case "unified":
+		if policy == "write-back" {
+			return "passthrough" // Pass through write-back unified cache
+		}
+		return "emulate" // Emulate other unified cache configurations
+	case "data":
+		return "emulate" // Emulate data cache
+	case "instruction":
+		return "emulate" // Emulate instruction cache
+	default:
+		return "emulate" // Default to emulate for unknown types
+	}
 }

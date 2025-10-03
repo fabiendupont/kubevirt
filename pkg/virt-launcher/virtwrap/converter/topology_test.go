@@ -77,6 +77,30 @@ func TestMapTopology(t *testing.T) {
 			Switches: []topology.PCIeSwitch{},
 			Bridges:  []topology.PCIeBridge{},
 		},
+		Cache: &topology.CacheTopology{
+			Levels: []topology.CacheLevel{
+				{
+					Level:         1,
+					Type:          "unified",
+					Size:          32 * 1024, // 32KB
+					LineSize:      64,
+					Associativity: "4-way associative",
+					Policy:        "write-back",
+					SharedBy:      []uint32{0, 1},
+					NUMA:          0,
+				},
+				{
+					Level:         2,
+					Type:          "unified",
+					Size:          256 * 1024, // 256KB
+					LineSize:      64,
+					Associativity: "8-way associative",
+					Policy:        "write-back",
+					SharedBy:      []uint32{0, 1, 2, 3},
+					NUMA:          0,
+				},
+			},
+		},
 	}
 
 	// Create domain spec
@@ -112,6 +136,17 @@ func TestMapTopology(t *testing.T) {
 	// Verify PCIe topology was mapped
 	if len(domain.Devices.Controllers) == 0 {
 		t.Error("PCIe controllers should be set")
+	}
+
+	// Verify cache topology was mapped
+	if domain.CPU.Cache == nil {
+		t.Error("CPU cache should be set")
+	}
+	if domain.CPU.Cache.Level != 1 {
+		t.Errorf("Expected cache level 1, got %d", domain.CPU.Cache.Level)
+	}
+	if domain.CPU.Cache.Mode != "passthrough" {
+		t.Errorf("Expected cache mode 'passthrough', got '%s'", domain.CPU.Cache.Mode)
 	}
 }
 
@@ -239,5 +274,130 @@ func TestMapPCIeTopology(t *testing.T) {
 	}
 	if bridgeController.Address.Bus != "0x02" {
 		t.Errorf("Expected bus 0x02, got %s", bridgeController.Address.Bus)
+	}
+}
+
+func TestMapCacheTopology(t *testing.T) {
+	// Create a VMI with topology mapping enabled
+	vmi := &v1.VirtualMachineInstance{
+		Spec: v1.VirtualMachineInstanceSpec{
+			Domain: v1.DomainSpec{
+				Topology: &v1.Topology{
+					Mapping: &v1.TopologyMapping{
+						Enabled: true,
+					},
+				},
+			},
+		},
+	}
+
+	// Create host topology with cache components
+	hostTopology := &topology.HostTopology{
+		Cache: &topology.CacheTopology{
+			Levels: []topology.CacheLevel{
+				{
+					Level:         1,
+					Type:          "unified",
+					Size:          32 * 1024, // 32KB
+					LineSize:      64,
+					Associativity: "4-way associative",
+					Policy:        "write-back",
+					SharedBy:      []uint32{0, 1},
+					NUMA:          0,
+				},
+				{
+					Level:         2,
+					Type:          "unified",
+					Size:          256 * 1024, // 256KB
+					LineSize:      64,
+					Associativity: "8-way associative",
+					Policy:        "write-through",
+					SharedBy:      []uint32{0, 1, 2, 3},
+					NUMA:          0,
+				},
+				{
+					Level:         3,
+					Type:          "unified",
+					Size:          8 * 1024 * 1024, // 8MB
+					LineSize:      64,
+					Associativity: "16-way associative",
+					Policy:        "write-back",
+					SharedBy:      []uint32{0, 1, 2, 3, 4, 5, 6, 7},
+					NUMA:          0,
+				},
+			},
+		},
+	}
+
+	// Create domain spec
+	domain := &api.DomainSpec{
+		CPU: api.CPU{},
+	}
+
+	// Test cache topology mapping
+	err := MapTopology(vmi, domain, hostTopology)
+	if err != nil {
+		t.Fatalf("MapTopology() failed: %v", err)
+	}
+
+	// Verify cache configuration was mapped
+	if domain.CPU.Cache == nil {
+		t.Error("CPU cache should be set")
+	}
+	if domain.CPU.Cache.Level != 1 {
+		t.Errorf("Expected cache level 1, got %d", domain.CPU.Cache.Level)
+	}
+	if domain.CPU.Cache.Mode != "passthrough" {
+		t.Errorf("Expected cache mode 'passthrough', got '%s'", domain.CPU.Cache.Mode)
+	}
+}
+
+func TestMapCacheMode(t *testing.T) {
+	tests := []struct {
+		name       string
+		cacheType  string
+		policy     string
+		expected   string
+	}{
+		{
+			name:      "unified write-back",
+			cacheType: "unified",
+			policy:    "write-back",
+			expected:  "passthrough",
+		},
+		{
+			name:      "unified write-through",
+			cacheType: "unified",
+			policy:    "write-through",
+			expected:  "emulate",
+		},
+		{
+			name:      "data cache",
+			cacheType: "data",
+			policy:    "write-back",
+			expected:  "emulate",
+		},
+		{
+			name:      "instruction cache",
+			cacheType: "instruction",
+			policy:    "write-back",
+			expected:  "emulate",
+		},
+		{
+			name:      "unknown type",
+			cacheType: "unknown",
+			policy:    "write-back",
+			expected:  "emulate",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := mapCacheMode(tt.cacheType, tt.policy)
+			if result != tt.expected {
+				t.Errorf("mapCacheMode(%s, %s) = %s, expected %s", 
+					tt.cacheType, tt.policy, result, tt.expected)
+			}
+		})
 	}
 }

@@ -24,6 +24,7 @@ type HostTopology struct {
 	CPU     *CPUTopology     `json:"cpu,omitempty"`
 	NUMA    *NUMATopology    `json:"numa,omitempty"`
 	PCIe    *PCIeTopology    `json:"pcie,omitempty"`
+	Cache   *CacheTopology   `json:"cache,omitempty"`
 	Memory  *MemoryTopology  `json:"memory,omitempty"`
 	Network *NetworkTopology `json:"network,omitempty"`
 	Storage *StorageTopology `json:"storage,omitempty"`
@@ -95,6 +96,37 @@ type PCIeBridge struct {
 	Parent  uint32   `json:"parent"`
 	NUMA    uint32   `json:"numa"`
 	Devices []string `json:"devices"`
+}
+
+// CacheTopology represents the cache topology of the host
+type CacheTopology struct {
+	Levels []CacheLevel `json:"levels"`
+}
+
+// CacheLevel represents a cache level (L1, L2, L3, etc.)
+type CacheLevel struct {
+	Level         uint32      `json:"level"`
+	Type          string      `json:"type"`          // "unified", "data", "instruction"
+	Size          uint64      `json:"size"`          // Size in bytes
+	LineSize      uint32      `json:"lineSize"`      // Cache line size in bytes
+	Associativity string      `json:"associativity"` // "direct", "associative", "fully-associative"
+	Policy        string      `json:"policy"`        // "write-through", "write-back", "write-around"
+	SharedBy      []uint32    `json:"sharedBy"`      // CPU IDs that share this cache
+	NUMA          uint32      `json:"numa"`          // NUMA node this cache belongs to
+	Caches        []CacheInfo `json:"caches"`        // Individual cache instances
+}
+
+// CacheInfo represents individual cache information
+type CacheInfo struct {
+	ID            uint32   `json:"id"`
+	Level         uint32   `json:"level"`
+	Type          string   `json:"type"`
+	Size          uint64   `json:"size"`
+	LineSize      uint32   `json:"lineSize"`
+	Associativity string   `json:"associativity"`
+	Policy        string   `json:"policy"`
+	SharedBy      []uint32 `json:"sharedBy"`
+	NUMA          uint32   `json:"numa"`
 }
 
 // MemoryTopology represents the memory topology of the host

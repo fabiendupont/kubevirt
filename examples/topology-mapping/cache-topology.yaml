@@ -1,0 +1,26 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachineInstance
+metadata:
+  name: cache-topology-vmi
+spec:
+  domain:
+    cpu:
+      cores: 4
+    memory:
+      guest:
+        memoryQuantity: 4Gi
+    devices:
+      interfaces:
+        - name: default
+          model: virtio
+      disks:
+        - disk:
+            bus: virtio
+          name: containerdisk
+    topology:
+      mapping:
+        enabled: true # Enable automatic topology mapping including cache topology
+  volumes:
+    - name: containerdisk
+      containerDisk:
+        image: kubevirt/cirros-container-disk-demo

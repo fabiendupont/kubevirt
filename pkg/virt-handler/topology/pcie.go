@@ -103,10 +103,10 @@ func (td *TopologyDiscovery) DiscoverPCIeTopology() (*PCIeTopology, error) {
 
 // PCIDeviceInfo represents information about a PCI device
 type PCIDeviceInfo struct {
-	ID         uint32
-	NUMANode   uint32
+	ID          uint32
+	NUMANode    uint32
 	DeviceClass string
-	Bandwidth  uint64
+	Bandwidth   uint64
 }
 
 // getPCIDeviceInfo extracts device information from sysfs
@@ -151,7 +151,7 @@ func isValidPCIAddress(address string) bool {
 	if len(parts) != 3 {
 		return false
 	}
-	
+
 	deviceParts := strings.Split(parts[2], ".")
 	if len(deviceParts) != 2 {
 		return false

@@ -289,6 +289,7 @@ type CPU struct {
 	Features []CPUFeature `xml:"feature"`
 	Topology *CPUTopology `xml:"topology"`
 	NUMA     *NUMA        `xml:"numa,omitempty"`
+	Cache    *CPUCache    `xml:"cache,omitempty"`
 }
 
 type NUMA struct {
@@ -312,6 +313,11 @@ type CPUTopology struct {
 	Sockets uint32 `xml:"sockets,attr,omitempty"`
 	Cores   uint32 `xml:"cores,attr,omitempty"`
 	Threads uint32 `xml:"threads,attr,omitempty"`
+}
+
+type CPUCache struct {
+	Level uint   `xml:"level,attr,omitempty"`
+	Mode  string `xml:"mode,attr"`
 }
 
 type Features struct {
