@@ -49,6 +49,11 @@ func MapTopology(vmi *v1.VirtualMachineInstance, domain *api.DomainSpec, hostTop
 		return fmt.Errorf("failed to map NUMA topology: %v", err)
 	}
 
+	// Map PCIe topology
+	if err := mapPCIeTopology(vmi, domain, hostTopology); err != nil {
+		return fmt.Errorf("failed to map PCIe topology: %v", err)
+	}
+
 	log.Log.Info("Topology mapping completed successfully")
 	return nil
 }
@@ -116,6 +121,80 @@ func mapNUMATopology(vmi *v1.VirtualMachineInstance, domain *api.DomainSpec, hos
 	domain.CPU.NUMA = virtualNUMATopology
 
 	log.Log.Infof("Mapped NUMA topology: %d cells", len(virtualNUMATopology.Cells))
+
+	return nil
+}
+
+// mapPCIeTopology maps physical PCIe topology to virtual PCIe topology
+func mapPCIeTopology(vmi *v1.VirtualMachineInstance, domain *api.DomainSpec, hostTopology *topology.HostTopology) error {
+	log.Log.Info("Mapping PCIe topology")
+
+	if hostTopology.PCIe == nil {
+		log.Log.Warning("Host PCIe topology not available, skipping PCIe mapping")
+		return nil
+	}
+
+	// Create PCIe controllers based on physical topology
+	controllers := []api.Controller{}
+
+	// Add root complex controllers
+	for _, rootComplex := range hostTopology.PCIe.RootComplexes {
+		controller := api.Controller{
+			Type:  "pci",
+			Index: fmt.Sprintf("%d", rootComplex.ID),
+			Model: "pcie-root",
+			Address: &api.Address{
+				Type:     api.AddressPCI,
+				Domain:   "0x0000",
+				Bus:      fmt.Sprintf("0x%02x", rootComplex.ID),
+				Slot:     "0x00",
+				Function: "0x0",
+			},
+		}
+		controllers = append(controllers, controller)
+	}
+
+	// Add PCIe switch controllers
+	for _, switchDevice := range hostTopology.PCIe.Switches {
+		controller := api.Controller{
+			Type:  "pci",
+			Index: fmt.Sprintf("%d", switchDevice.ID),
+			Model: "pcie-switch-upstream-port",
+			Address: &api.Address{
+				Type:     api.AddressPCI,
+				Domain:   "0x0000",
+				Bus:      fmt.Sprintf("0x%02x", switchDevice.ID),
+				Slot:     "0x00",
+				Function: "0x0",
+			},
+		}
+		controllers = append(controllers, controller)
+	}
+
+	// Add PCIe bridge controllers
+	for _, bridge := range hostTopology.PCIe.Bridges {
+		controller := api.Controller{
+			Type:  "pci",
+			Index: fmt.Sprintf("%d", bridge.ID),
+			Model: "pcie-to-pci-bridge",
+			Address: &api.Address{
+				Type:     api.AddressPCI,
+				Domain:   "0x0000",
+				Bus:      fmt.Sprintf("0x%02x", bridge.ID),
+				Slot:     "0x00",
+				Function: "0x0",
+			},
+		}
+		controllers = append(controllers, controller)
+	}
+
+	// Apply PCIe controllers to the domain
+	if domain.Devices.Controllers == nil {
+		domain.Devices.Controllers = []api.Controller{}
+	}
+	domain.Devices.Controllers = append(domain.Devices.Controllers, controllers...)
+
+	log.Log.Infof("Mapped PCIe topology: %d controllers", len(controllers))
 
 	return nil
 }

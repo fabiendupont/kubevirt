@@ -66,6 +66,17 @@ func TestMapTopology(t *testing.T) {
 				},
 			},
 		},
+		PCIe: &topology.PCIeTopology{
+			RootComplexes: []topology.PCIeRootComplex{
+				{
+					ID:      0,
+					NUMA:    0,
+					Devices: []string{"0000:00:00.0"},
+				},
+			},
+			Switches: []topology.PCIeSwitch{},
+			Bridges:  []topology.PCIeBridge{},
+		},
 	}
 
 	// Create domain spec
@@ -96,6 +107,11 @@ func TestMapTopology(t *testing.T) {
 	}
 	if len(domain.CPU.NUMA.Cells) != 2 {
 		t.Errorf("Expected 2 NUMA cells, got %d", len(domain.CPU.NUMA.Cells))
+	}
+
+	// Verify PCIe topology was mapped
+	if len(domain.Devices.Controllers) == 0 {
+		t.Error("PCIe controllers should be set")
 	}
 }
 
@@ -135,5 +151,93 @@ func TestMapTopologyDisabled(t *testing.T) {
 	// Verify CPU topology was not mapped
 	if domain.CPU.Topology != nil {
 		t.Error("CPU topology should not be set when mapping is disabled")
+	}
+}
+
+func TestMapPCIeTopology(t *testing.T) {
+	// Create a VMI with topology mapping enabled
+	vmi := &v1.VirtualMachineInstance{
+		Spec: v1.VirtualMachineInstanceSpec{
+			Domain: v1.DomainSpec{
+				Topology: &v1.Topology{
+					Mapping: &v1.TopologyMapping{
+						Enabled: true,
+					},
+				},
+			},
+		},
+	}
+
+	// Create host topology with PCIe components
+	hostTopology := &topology.HostTopology{
+		PCIe: &topology.PCIeTopology{
+			RootComplexes: []topology.PCIeRootComplex{
+				{
+					ID:      0,
+					NUMA:    0,
+					Devices: []string{"0000:00:00.0"},
+				},
+			},
+			Switches: []topology.PCIeSwitch{
+				{
+					ID:      1,
+					NUMA:    0,
+					Devices: []string{"0000:01:00.0"},
+				},
+			},
+			Bridges: []topology.PCIeBridge{
+				{
+					ID:      2,
+					NUMA:    1,
+					Devices: []string{"0000:02:00.0"},
+				},
+			},
+		},
+	}
+
+	// Create domain spec
+	domain := &api.DomainSpec{
+		CPU: api.CPU{},
+		Devices: api.Devices{
+			Controllers: []api.Controller{},
+		},
+	}
+
+	// Test PCIe topology mapping
+	err := MapTopology(vmi, domain, hostTopology)
+	if err != nil {
+		t.Fatalf("MapTopology() failed: %v", err)
+	}
+
+	// Verify PCIe controllers were mapped
+	if len(domain.Devices.Controllers) != 3 {
+		t.Errorf("Expected 3 PCIe controllers, got %d", len(domain.Devices.Controllers))
+	}
+
+	// Verify root complex controller
+	rootController := domain.Devices.Controllers[0]
+	if rootController.Model != "pcie-root" {
+		t.Errorf("Expected pcie-root model, got %s", rootController.Model)
+	}
+	if rootController.Address.Bus != "0x00" {
+		t.Errorf("Expected bus 0x00, got %s", rootController.Address.Bus)
+	}
+
+	// Verify switch controller
+	switchController := domain.Devices.Controllers[1]
+	if switchController.Model != "pcie-switch-upstream-port" {
+		t.Errorf("Expected pcie-switch-upstream-port model, got %s", switchController.Model)
+	}
+	if switchController.Address.Bus != "0x01" {
+		t.Errorf("Expected bus 0x01, got %s", switchController.Address.Bus)
+	}
+
+	// Verify bridge controller
+	bridgeController := domain.Devices.Controllers[2]
+	if bridgeController.Model != "pcie-to-pci-bridge" {
+		t.Errorf("Expected pcie-to-pci-bridge model, got %s", bridgeController.Model)
+	}
+	if bridgeController.Address.Bus != "0x02" {
+		t.Errorf("Expected bus 0x02, got %s", bridgeController.Address.Bus)
 	}
 }

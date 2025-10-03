@@ -1,0 +1,69 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachineInstance
+metadata:
+  name: topology-mapping-pcie-example
+  labels:
+    topology-mapping: enabled
+spec:
+  domain:
+    # Enable topology mapping
+    topology:
+      mapping:
+        enabled: true
+    
+    # CPU configuration
+    cpu:
+      cores: 4
+      sockets: 2
+      threads: 1
+    
+    # Memory configuration
+    memory:
+      guest: 4Gi
+    
+    # Devices that will benefit from PCIe topology mapping
+    devices:
+      # Network interfaces will be placed on appropriate PCIe buses
+      interfaces:
+      - name: default
+        model: virtio
+        bridge: {}
+      
+      # Disks will be placed on appropriate PCIe buses
+      disks:
+      - name: disk0
+        disk:
+          bus: virtio
+        volumeName: test-volume
+      
+      # Host devices will maintain their PCIe topology
+      hostDevices:
+      - name: gpu0
+        deviceName: nvidia.com/gpu
+        hostDevice:
+          type: pci
+  
+  # Volumes
+  volumes:
+  - name: test-volume
+    containerDisk:
+      image: quay.io/kubevirt/fedora-cloud-container-disk-demo:latest
+
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: topology-mapping-pcie-example-pod
+spec:
+  containers:
+  - name: topology-mapping-pcie-example
+    image: quay.io/kubevirt/fedora-cloud-container-disk-demo:latest
+    command: ["/bin/bash"]
+    args: ["-c", "while true; do sleep 30; done"]
+    resources:
+      requests:
+        memory: "1Gi"
+        cpu: "100m"
+      limits:
+        memory: "1Gi"
+        cpu: "100m"
