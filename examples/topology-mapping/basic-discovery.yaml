@@ -1,35 +1,31 @@
-# Basic Topology Discovery Example
-# This example shows how topology discovery works in KubeVirt
-# Note: This is a conceptual example - the actual API will be added in later PRs
+# Basic Topology Mapping Example
+# This example shows how to enable topology mapping in KubeVirt
+# When enabled, the VM will see accurate hardware topology information
 
 apiVersion: kubevirt.io/v1
 kind: VirtualMachineInstance
 metadata:
-  name: topology-discovery-example
+  name: topology-mapping-example
 spec:
   domain:
-    # Topology mapping will be enabled here in future PRs
-    # topology:
-    #   mapping:
-    #     enabled: true
-    
+    # Enable topology mapping
+    topology:
+      mapping:
+        enabled: true
     cpu:
       cores: 4
       sockets: 1
       threads: 1
-    
     memory:
       guest: 4Gi
-    
     devices:
       disks:
-      - name: disk0
-        disk:
-          bus: virtio
+        - name: disk0
+          disk:
+            bus: virtio
       interfaces:
-      - name: default
-        bridge: {}
-  
+        - name: default
+          bridge: {}
   # This will be used by topology discovery
   resources:
     requests:

@@ -1,0 +1,121 @@
+/*
+ * This file is part of the KubeVirt project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * Copyright The KubeVirt Authors.
+ *
+ */
+
+package converter
+
+import (
+	"fmt"
+
+	v1 "kubevirt.io/api/core/v1"
+	"kubevirt.io/client-go/log"
+
+	"kubevirt.io/kubevirt/pkg/virt-handler/topology"
+	"kubevirt.io/kubevirt/pkg/virt-launcher/virtwrap/api"
+)
+
+// MapTopology maps physical topology to virtual topology for a VMI
+func MapTopology(vmi *v1.VirtualMachineInstance, domain *api.DomainSpec, hostTopology *topology.HostTopology) error {
+	log.Log.Info("Mapping topology for VMI")
+
+	// Check if topology mapping is enabled
+	if !topology.ShouldMapTopology(vmi) {
+		log.Log.Info("Topology mapping is disabled, skipping")
+		return nil
+	}
+
+	// Map CPU topology
+	if err := mapCPUTopology(vmi, domain, hostTopology); err != nil {
+		return fmt.Errorf("failed to map CPU topology: %v", err)
+	}
+
+	// Map NUMA topology
+	if err := mapNUMATopology(vmi, domain, hostTopology); err != nil {
+		return fmt.Errorf("failed to map NUMA topology: %v", err)
+	}
+
+	log.Log.Info("Topology mapping completed successfully")
+	return nil
+}
+
+// mapCPUTopology maps physical CPU topology to virtual CPU topology
+func mapCPUTopology(vmi *v1.VirtualMachineInstance, domain *api.DomainSpec, hostTopology *topology.HostTopology) error {
+	log.Log.Info("Mapping CPU topology")
+
+	if hostTopology.CPU == nil {
+		log.Log.Warning("Host CPU topology not available, skipping CPU mapping")
+		return nil
+	}
+
+	// Create virtual CPU topology based on physical topology
+	virtualCPUTopology := &api.CPUTopology{
+		Sockets: hostTopology.CPU.Sockets,
+		Cores:   hostTopology.CPU.Cores,
+		Threads: hostTopology.CPU.Threads,
+	}
+
+	// Apply the virtual topology to the domain
+	domain.CPU.Topology = virtualCPUTopology
+
+	log.Log.Infof("Mapped CPU topology: sockets=%d, cores=%d, threads=%d",
+		virtualCPUTopology.Sockets, virtualCPUTopology.Cores, virtualCPUTopology.Threads)
+
+	return nil
+}
+
+// mapNUMATopology maps physical NUMA topology to virtual NUMA topology
+func mapNUMATopology(vmi *v1.VirtualMachineInstance, domain *api.DomainSpec, hostTopology *topology.HostTopology) error {
+	log.Log.Info("Mapping NUMA topology")
+
+	if hostTopology.NUMA == nil {
+		log.Log.Warning("Host NUMA topology not available, skipping NUMA mapping")
+		return nil
+	}
+
+	// Create virtual NUMA topology based on physical topology
+	virtualNUMATopology := &api.NUMA{
+		Cells: []api.NUMACell{},
+	}
+
+	for _, hostCell := range hostTopology.NUMA.Cells {
+		// Convert CPU IDs to comma-separated string
+		cpuString := ""
+		for i, cpuID := range hostCell.CPUs {
+			if i > 0 {
+				cpuString += ","
+			}
+			cpuString += fmt.Sprintf("%d", cpuID)
+		}
+
+		virtualCell := api.NUMACell{
+			ID:     fmt.Sprintf("%d", hostCell.ID),
+			CPUs:   cpuString,
+			Memory: hostCell.Memory,
+			Unit:   "KiB",
+		}
+
+		virtualNUMATopology.Cells = append(virtualNUMATopology.Cells, virtualCell)
+	}
+
+	// Apply the virtual topology to the domain
+	domain.CPU.NUMA = virtualNUMATopology
+
+	log.Log.Infof("Mapped NUMA topology: %d cells", len(virtualNUMATopology.Cells))
+
+	return nil
+}

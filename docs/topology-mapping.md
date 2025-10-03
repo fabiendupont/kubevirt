@@ -6,12 +6,13 @@ Topology mapping in KubeVirt enables virtual machines to see accurate hardware t
 
 ## Current Status
 
-This is the first implementation of topology discovery infrastructure. It provides:
+This is the second implementation of topology mapping in KubeVirt. It provides:
 
-- Basic CPU topology discovery using libvirt capabilities
-- Basic NUMA topology discovery using libvirt capabilities  
-- Stub implementations for PCIe, memory, network, and storage topology
-- Simple caching mechanism for discovered topology
+- **API Support**: New `DomainSpec.Topology.Mapping.Enabled` field for enabling topology mapping
+- **CPU Topology Mapping**: Maps physical CPU topology (sockets, cores, threads) to virtual topology
+- **NUMA Topology Mapping**: Maps physical NUMA topology (cells, CPUs, memory) to virtual topology
+- **Discovery Infrastructure**: Basic topology discovery with caching and thread safety
+- **Stub Implementations**: Placeholder implementations for PCIe, memory, network, and storage topology
 
 ## Architecture
 
@@ -28,6 +29,26 @@ The topology discovery is implemented in the `pkg/virt-handler/topology/` packag
 
 ## Usage
 
+### API Configuration
+
+Enable topology mapping in your VMI specification:
+
+```yaml
+apiVersion: kubevirt.io/v1
+kind: VirtualMachineInstance
+spec:
+  domain:
+    topology:
+      mapping:
+        enabled: true  # Enable automatic topology mapping
+    cpu:
+      cores: 4
+    memory:
+      guest: 4Gi
+```
+
+### Programmatic Usage
+
 ```go
 // Create a new topology discovery instance
 td := topology.NewTopologyDiscovery()
@@ -36,6 +57,15 @@ td := topology.NewTopologyDiscovery()
 hostTopology, err := td.DiscoverHostTopology()
 if err != nil {
     // Handle error
+}
+
+// Check if topology mapping should be enabled for a VMI
+if topology.ShouldMapTopology(vmi) {
+    // Map topology using the converter
+    err := converter.MapTopology(vmi, domain, hostTopology)
+    if err != nil {
+        // Handle error
+    }
 }
 
 // Access specific topology dimensions

@@ -1,0 +1,42 @@
+# CPU and NUMA Topology Mapping Example
+# This example shows how topology mapping affects CPU and NUMA topology
+# The VM will see the actual physical CPU and NUMA topology of the host
+
+apiVersion: kubevirt.io/v1
+kind: VirtualMachineInstance
+metadata:
+  name: cpu-numa-topology-example
+spec:
+  domain:
+    # Enable topology mapping
+    topology:
+      mapping:
+        enabled: true
+    
+    # CPU configuration - topology mapping will override these with physical topology
+    cpu:
+      cores: 8
+      sockets: 1
+      threads: 1
+    
+    # Memory configuration
+    memory:
+      guest: 8Gi
+    
+    devices:
+      disks:
+      - name: disk0
+        disk:
+          bus: virtio
+      interfaces:
+      - name: default
+        bridge: {}
+  
+  # Resource requests for topology-aware scheduling
+  resources:
+    requests:
+      memory: 8Gi
+      cpu: 8
+    limits:
+      memory: 8Gi
+      cpu: 8
