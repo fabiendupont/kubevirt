@@ -6,7 +6,7 @@ Topology mapping in KubeVirt enables virtual machines to see accurate hardware t
 
 ## Current Status
 
-This is the second implementation of topology mapping in KubeVirt. It provides:
+This is the implementation of topology discovery infrastructure. It provides:
 
 - **API Support**: New `DomainSpec.Topology.Mapping.Enabled` field for enabling topology mapping
 - **CPU Topology Mapping**: Maps physical CPU topology (sockets, cores, threads) to virtual topology

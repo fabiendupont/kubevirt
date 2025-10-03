@@ -50,8 +50,21 @@ func TestDiscoverHostTopology(t *testing.T) {
 		}
 	}()
 
-	_, err := td.DiscoverHostTopology()
-	if err == nil {
-		t.Error("DiscoverHostTopology() should fail in unit tests")
+	// Test that discovery works with our stub implementation
+	hostTopology, err := td.DiscoverHostTopology()
+	if err != nil {
+		t.Fatalf("DiscoverHostTopology() failed: %v", err)
+	}
+
+	// Verify that topology was discovered
+	if hostTopology == nil {
+		t.Error("Host topology should not be nil")
+		return
+	}
+	if hostTopology.CPU == nil {
+		t.Error("CPU topology should be discovered")
+	}
+	if hostTopology.NUMA == nil {
+		t.Error("NUMA topology should be discovered")
 	}
 }
