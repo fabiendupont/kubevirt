@@ -49,7 +49,6 @@ func TestDiscoverHostTopology(t *testing.T) {
 			t.Errorf("DiscoverHostTopology() panicked: %v", r)
 		}
 	}()
-
 	// Test that discovery works with our stub implementation
 	hostTopology, err := td.DiscoverHostTopology()
 	if err != nil {
