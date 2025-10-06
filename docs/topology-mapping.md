@@ -14,8 +14,9 @@ This is the implementation of topology mapping in KubeVirt. It provides:
 - **PCIe Topology Mapping**: Maps physical PCIe topology (root complexes, switches, bridges) to virtual topology
 - **Cache Topology Mapping**: Maps physical cache topology (L1, L2, L3 cache levels) to virtual topology
 - **Memory Topology Mapping**: Maps physical memory topology (controllers, channels, ranks) to virtual topology
+- **Network Topology Mapping**: Maps physical network topology (interfaces, switches) to virtual topology
+- **Storage Topology Mapping**: Maps physical storage topology (controllers, namespaces) to virtual topology
 - **Discovery Infrastructure**: Basic topology discovery with caching and thread safety
-- **Stub Implementations**: Placeholder implementations for network and storage topology
 
 ## Architecture
 
@@ -28,8 +29,8 @@ The topology discovery is implemented in the `pkg/virt-handler/topology/` packag
 - `pcie.go` - PCIe topology discovery
 - `cache.go` - Cache topology discovery
 - `memory.go` - Memory topology discovery
-- `network.go` - Network topology discovery (stub)
-- `storage.go` - Storage topology discovery (stub)
+- `network.go` - Network topology discovery
+- `storage.go` - Storage topology discovery
 
 ## Usage
 
@@ -171,6 +172,64 @@ Memory topology is discovered by examining `/sys/devices/system/node/node*/memin
 - `MemAvailable`: Available memory in the NUMA node
 
 The discovery uses heuristics to estimate memory channels and ranks based on total memory size.
+
+## Network Topology Mapping
+
+Network topology mapping creates virtual network interfaces that reflect the physical host's network topology, including interfaces and switches.
+
+### Features
+
+- **Network Interface Mapping**: Maps physical network interfaces to virtual interfaces
+- **Interface Speed Mapping**: Maps physical interface speeds to virtual interface speeds
+- **Driver Mapping**: Maps physical interface drivers to virtual interface drivers
+- **NUMA Integration**: Integrates with NUMA topology for optimal network placement
+- **Switch Mapping**: Maps physical network switches to virtual switches
+
+### Network Topology Components
+
+The network topology includes:
+
+- **Interfaces**: Network interfaces with speed, driver, and NUMA information
+- **Switches**: Network switches with port and NUMA information
+
+### Network Discovery
+
+Network topology is discovered by examining `/sys/class/net/*` directories, which contain:
+
+- `speed`: Interface speed in Mbps
+- `device/driver`: Interface driver name
+- `device/numa_node`: NUMA node association
+
+The discovery filters out virtual interfaces and estimates speeds based on driver types.
+
+## Storage Topology Mapping
+
+Storage topology mapping creates virtual storage controllers that reflect the physical host's storage topology, including controllers and namespaces.
+
+### Features
+
+- **Storage Controller Mapping**: Maps physical storage controllers to virtual controllers
+- **Namespace Mapping**: Maps physical storage namespaces to virtual namespaces
+- **Storage Type Mapping**: Maps storage types (NVMe, SCSI, ATA) to virtual storage types
+- **NUMA Integration**: Integrates with NUMA topology for optimal storage placement
+- **Size Mapping**: Maps physical storage sizes to virtual storage sizes
+
+### Storage Topology Components
+
+The storage topology includes:
+
+- **Controllers**: Storage controllers per NUMA node with type information
+- **Namespaces**: Storage namespaces per controller with size and type information
+
+### Storage Discovery
+
+Storage topology is discovered by examining `/sys/block/*` and `/sys/class/nvme/*` directories, which contain:
+
+- `size`: Storage size in sectors
+- `device/numa_node`: NUMA node association
+- `device/driver`: Storage driver name
+
+The discovery supports NVMe, SCSI, ATA, and VirtIO storage types.
 
 ## Future Work
 

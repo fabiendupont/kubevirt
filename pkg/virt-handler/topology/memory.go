@@ -31,7 +31,7 @@ import (
 )
 
 const (
-	memInfoPath = "/proc/meminfo"
+	memInfoPath  = "/proc/meminfo"
 	numaBasePath = "/sys/devices/system/node"
 )
 

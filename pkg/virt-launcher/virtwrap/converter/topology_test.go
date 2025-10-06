@@ -138,17 +138,17 @@ func TestMapTopology(t *testing.T) {
 		t.Error("PCIe controllers should be set")
 	}
 
-		// Verify cache topology was mapped
-		if domain.CPU.Cache == nil {
-			t.Error("CPU cache should be set")
-		}
-		if domain.CPU.Cache.Level != 1 {
-			t.Errorf("Expected cache level 1, got %d", domain.CPU.Cache.Level)
-		}
-		if domain.CPU.Cache.Mode != "passthrough" {
-			t.Errorf("Expected cache mode 'passthrough', got '%s'", domain.CPU.Cache.Mode)
-		}
+	// Verify cache topology was mapped
+	if domain.CPU.Cache == nil {
+		t.Error("CPU cache should be set")
 	}
+	if domain.CPU.Cache.Level != 1 {
+		t.Errorf("Expected cache level 1, got %d", domain.CPU.Cache.Level)
+	}
+	if domain.CPU.Cache.Mode != "passthrough" {
+		t.Errorf("Expected cache mode 'passthrough', got '%s'", domain.CPU.Cache.Mode)
+	}
+}
 
 func TestMapTopologyDisabled(t *testing.T) {
 	// Create a VMI with topology mapping disabled
@@ -354,10 +354,10 @@ func TestMapCacheTopology(t *testing.T) {
 
 func TestMapCacheMode(t *testing.T) {
 	tests := []struct {
-		name       string
-		cacheType  string
-		policy     string
-		expected   string
+		name      string
+		cacheType string
+		policy    string
+		expected  string
 	}{
 		{
 			name:      "unified write-back",
@@ -395,7 +395,7 @@ func TestMapCacheMode(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			result := mapCacheMode(tt.cacheType, tt.policy)
 			if result != tt.expected {
-				t.Errorf("mapCacheMode(%s, %s) = %s, expected %s", 
+				t.Errorf("mapCacheMode(%s, %s) = %s, expected %s",
 					tt.cacheType, tt.policy, result, tt.expected)
 			}
 		})
@@ -485,4 +485,135 @@ func TestMapMemoryTopology(t *testing.T) {
 	if domain.MemoryBacking.Allocation.Mode != "immediate" {
 		t.Errorf("Expected memory allocation mode 'immediate', got '%s'", domain.MemoryBacking.Allocation.Mode)
 	}
+}
+
+func TestMapNetworkTopology(t *testing.T) {
+	// Create a VMI with topology mapping enabled
+	vmi := &v1.VirtualMachineInstance{
+		Spec: v1.VirtualMachineInstanceSpec{
+			Domain: v1.DomainSpec{
+				Topology: &v1.Topology{
+					Mapping: &v1.TopologyMapping{
+						Enabled: true,
+					},
+				},
+			},
+		},
+	}
+
+	// Create host topology with network components
+	hostTopology := &topology.HostTopology{
+		Network: &topology.NetworkTopology{
+			Interfaces: []topology.NetworkInterface{
+				{
+					Name:   "eth0",
+					NUMA:   0,
+					Speed:  1000000000, // 1 Gbps
+					Driver: "virtio_net",
+				},
+				{
+					Name:   "eth1",
+					NUMA:   1,
+					Speed:  10000000000, // 10 Gbps
+					Driver: "ixgbe",
+				},
+			},
+			Switches: []topology.NetworkSwitch{},
+		},
+	}
+
+	// Create domain spec with network interfaces
+	domain := &api.DomainSpec{
+		Devices: api.Devices{
+			Interfaces: []api.Interface{
+				{
+					Source: api.InterfaceSource{
+						Network: "eth0",
+					},
+				},
+				{
+					Source: api.InterfaceSource{
+						Network: "eth1",
+					},
+				},
+			},
+		},
+	}
+
+	// Test network topology mapping
+	err := MapTopology(vmi, domain, hostTopology)
+	if err != nil {
+		t.Fatalf("MapTopology() failed: %v", err)
+	}
+
+	// Network topology mapping is primarily informational
+	// The actual mapping happens through interface configuration
+	// This test verifies that the mapping function doesn't fail
+}
+
+func TestMapStorageTopology(t *testing.T) {
+	// Create a VMI with topology mapping enabled
+	vmi := &v1.VirtualMachineInstance{
+		Spec: v1.VirtualMachineInstanceSpec{
+			Domain: v1.DomainSpec{
+				Topology: &v1.Topology{
+					Mapping: &v1.TopologyMapping{
+						Enabled: true,
+					},
+				},
+			},
+		},
+	}
+
+	// Create host topology with storage components
+	hostTopology := &topology.HostTopology{
+		Storage: &topology.StorageTopology{
+			Controllers: []topology.StorageController{
+				{
+					ID:         0,
+					NUMA:       0,
+					Type:       "nvme",
+					Namespaces: []uint32{0, 1},
+				},
+			},
+			Namespaces: []topology.StorageNamespace{
+				{
+					ID:         0,
+					Controller: 0,
+					Size:       500 * 1024 * 1024 * 1024, // 500GB
+					Type:       "nvme",
+				},
+				{
+					ID:         1,
+					Controller: 0,
+					Size:       1 * 1024 * 1024 * 1024 * 1024, // 1TB
+					Type:       "nvme",
+				},
+			},
+		},
+	}
+
+	// Create domain spec with storage disks
+	domain := &api.DomainSpec{
+		Devices: api.Devices{
+			Disks: []api.Disk{
+				{
+					Type: "file",
+				},
+				{
+					Type: "block",
+				},
+			},
+		},
+	}
+
+	// Test storage topology mapping
+	err := MapTopology(vmi, domain, hostTopology)
+	if err != nil {
+		t.Fatalf("MapTopology() failed: %v", err)
+	}
+
+	// Storage topology mapping is primarily informational
+	// The actual mapping happens through disk configuration
+	// This test verifies that the mapping function doesn't fail
 }

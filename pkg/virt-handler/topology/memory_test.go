@@ -61,29 +61,29 @@ Cached:         2097152 kB`
 
 func TestEstimateMemoryChannels(t *testing.T) {
 	tests := []struct {
-		name        string
-		totalMemKB  uint64
-		expected    uint32
+		name       string
+		totalMemKB uint64
+		expected   uint32
 	}{
 		{
-			name:        "small memory",
-			totalMemKB:  4 * 1024 * 1024, // 4GB
-			expected:    1,
+			name:       "small memory",
+			totalMemKB: 4 * 1024 * 1024, // 4GB
+			expected:   1,
 		},
 		{
-			name:        "medium memory",
-			totalMemKB:  16 * 1024 * 1024, // 16GB
-			expected:    2,
+			name:       "medium memory",
+			totalMemKB: 16 * 1024 * 1024, // 16GB
+			expected:   2,
 		},
 		{
-			name:        "large memory",
-			totalMemKB:  64 * 1024 * 1024, // 64GB
-			expected:    8,
+			name:       "large memory",
+			totalMemKB: 64 * 1024 * 1024, // 64GB
+			expected:   8,
 		},
 		{
-			name:        "very large memory",
-			totalMemKB:  128 * 1024 * 1024, // 128GB
-			expected:    8, // Max 8 channels
+			name:       "very large memory",
+			totalMemKB: 128 * 1024 * 1024, // 128GB
+			expected:   8,                 // Max 8 channels
 		},
 	}
 
@@ -99,29 +99,29 @@ func TestEstimateMemoryChannels(t *testing.T) {
 
 func TestEstimateMemoryRanks(t *testing.T) {
 	tests := []struct {
-		name         string
+		name          string
 		channelSizeKB uint64
-		expected     uint32
+		expected      uint32
 	}{
 		{
-			name:         "small channel",
+			name:          "small channel",
 			channelSizeKB: 2 * 1024 * 1024, // 2GB
-			expected:     1,
+			expected:      1,
 		},
 		{
-			name:         "medium channel",
+			name:          "medium channel",
 			channelSizeKB: 8 * 1024 * 1024, // 8GB
-			expected:     2,
+			expected:      2,
 		},
 		{
-			name:         "large channel",
+			name:          "large channel",
 			channelSizeKB: 16 * 1024 * 1024, // 16GB
-			expected:     4,
+			expected:      4,
 		},
 		{
-			name:         "very large channel",
+			name:          "very large channel",
 			channelSizeKB: 32 * 1024 * 1024, // 32GB
-			expected:     4, // Max 4 ranks
+			expected:      4,                // Max 4 ranks
 		},
 	}
 

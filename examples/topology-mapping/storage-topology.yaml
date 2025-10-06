@@ -1,0 +1,81 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachineInstance
+metadata:
+  name: storage-topology-vm
+  labels:
+    kubevirt.io/vm: storage-topology-vm
+spec:
+  domain:
+    # Enable topology mapping
+    topology:
+      mapping:
+        enabled: true
+    
+    # CPU configuration
+    cpu:
+      cores: 4
+      sockets: 2
+      threads: 1
+    
+    # Memory configuration
+    memory:
+      guest: 8Gi
+    
+    # Resources
+    resources:
+      requests:
+        memory: 8Gi
+        cpu: 4
+      limits:
+        memory: 8Gi
+        cpu: 4
+    
+    # Devices
+    devices:
+      disks:
+      - name: containerdisk
+        disk:
+          bus: virtio
+      - name: cloudinitdisk
+        disk:
+          bus: virtio
+      - name: datadisk
+        disk:
+          bus: virtio
+      interfaces:
+      - name: default
+        bridge: {}
+      rng: {}
+  
+  # Volumes
+  volumes:
+  - name: containerdisk
+    containerDisk:
+      image: quay.io/kubevirt/fedora-cloud-container-disk-demo:latest
+  - name: cloudinitdisk
+    cloudInitNoCloud:
+      userData: |
+        #cloud-config
+        password: fedora
+        chpasswd: { expire: False }
+  - name: datadisk
+    emptyDisk:
+      capacity: 10Gi
+  
+  # Networks
+  networks:
+  - name: default
+    pod: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: storage-topology-vm-service
+spec:
+  ports:
+  - port: 27017
+    protocol: TCP
+    targetPort: 22
+  selector:
+    kubevirt.io/vm: storage-topology-vm
