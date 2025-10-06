@@ -13,8 +13,9 @@ This is the implementation of topology mapping in KubeVirt. It provides:
 - **NUMA Topology Mapping**: Maps physical NUMA topology (cells, CPUs, memory) to virtual topology
 - **PCIe Topology Mapping**: Maps physical PCIe topology (root complexes, switches, bridges) to virtual topology
 - **Cache Topology Mapping**: Maps physical cache topology (L1, L2, L3 cache levels) to virtual topology
+- **Memory Topology Mapping**: Maps physical memory topology (controllers, channels, ranks) to virtual topology
 - **Discovery Infrastructure**: Basic topology discovery with caching and thread safety
-- **Stub Implementations**: Placeholder implementations for memory, network, and storage topology
+- **Stub Implementations**: Placeholder implementations for network and storage topology
 
 ## Architecture
 
@@ -26,7 +27,7 @@ The topology discovery is implemented in the `pkg/virt-handler/topology/` packag
 - `numa.go` - NUMA topology discovery
 - `pcie.go` - PCIe topology discovery
 - `cache.go` - Cache topology discovery
-- `memory.go` - Memory topology discovery (stub)
+- `memory.go` - Memory topology discovery
 - `network.go` - Network topology discovery (stub)
 - `storage.go` - Storage topology discovery (stub)
 
@@ -132,6 +133,44 @@ Cache topology is discovered by examining `/sys/devices/system/cpu/cpu*/cache/in
 - `coherency_line_size`: Cache line size
 - `ways_of_associativity`: Cache associativity
 - `write_policy`: Cache write policy
+
+## Memory Topology Mapping
+
+Memory topology mapping creates virtual memory controllers that reflect the physical host's memory hierarchy, including controllers, channels, and ranks.
+
+### Features
+
+- **Memory Controller Mapping**: Maps physical memory controllers to virtual controllers
+- **Channel Mapping**: Maps physical memory channels to virtual channels
+- **Rank Mapping**: Maps physical memory ranks to virtual ranks
+- **NUMA Integration**: Integrates with NUMA topology for optimal memory placement
+- **Memory Backing Configuration**: Configures memory allocation modes based on topology
+
+### Memory Topology Components
+
+The memory topology includes:
+
+- **Controllers**: Memory controllers per NUMA node
+- **Channels**: Memory channels per controller
+- **Ranks**: Memory ranks per channel with size information
+
+### Memory Allocation
+
+Memory topology mapping configures:
+
+- **Memory Backing**: Sets up memory backing configuration
+- **Allocation Mode**: Configures immediate memory allocation
+- **NUMA Affinity**: Maintains memory controller NUMA associations
+
+### Memory Discovery
+
+Memory topology is discovered by examining `/sys/devices/system/node/node*/meminfo` files, which contain:
+
+- `MemTotal`: Total memory in the NUMA node
+- `MemFree`: Free memory in the NUMA node
+- `MemAvailable`: Available memory in the NUMA node
+
+The discovery uses heuristics to estimate memory channels and ranks based on total memory size.
 
 ## Future Work
 

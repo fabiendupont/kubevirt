@@ -138,17 +138,17 @@ func TestMapTopology(t *testing.T) {
 		t.Error("PCIe controllers should be set")
 	}
 
-	// Verify cache topology was mapped
-	if domain.CPU.Cache == nil {
-		t.Error("CPU cache should be set")
+		// Verify cache topology was mapped
+		if domain.CPU.Cache == nil {
+			t.Error("CPU cache should be set")
+		}
+		if domain.CPU.Cache.Level != 1 {
+			t.Errorf("Expected cache level 1, got %d", domain.CPU.Cache.Level)
+		}
+		if domain.CPU.Cache.Mode != "passthrough" {
+			t.Errorf("Expected cache mode 'passthrough', got '%s'", domain.CPU.Cache.Mode)
+		}
 	}
-	if domain.CPU.Cache.Level != 1 {
-		t.Errorf("Expected cache level 1, got %d", domain.CPU.Cache.Level)
-	}
-	if domain.CPU.Cache.Mode != "passthrough" {
-		t.Errorf("Expected cache mode 'passthrough', got '%s'", domain.CPU.Cache.Mode)
-	}
-}
 
 func TestMapTopologyDisabled(t *testing.T) {
 	// Create a VMI with topology mapping disabled
@@ -399,5 +399,90 @@ func TestMapCacheMode(t *testing.T) {
 					tt.cacheType, tt.policy, result, tt.expected)
 			}
 		})
+	}
+}
+
+func TestMapMemoryTopology(t *testing.T) {
+	// Create a VMI with topology mapping enabled
+	vmi := &v1.VirtualMachineInstance{
+		Spec: v1.VirtualMachineInstanceSpec{
+			Domain: v1.DomainSpec{
+				Topology: &v1.Topology{
+					Mapping: &v1.TopologyMapping{
+						Enabled: true,
+					},
+				},
+			},
+		},
+	}
+
+	// Create host topology with memory components
+	hostTopology := &topology.HostTopology{
+		Memory: &topology.MemoryTopology{
+			Controllers: []topology.MemoryController{
+				{
+					ID:       0,
+					NUMA:     0,
+					Channels: []uint32{0, 1},
+				},
+			},
+			Channels: []topology.MemoryChannel{
+				{
+					ID:         0,
+					Controller: 0,
+					Ranks:      []uint32{0},
+				},
+				{
+					ID:         1,
+					Controller: 0,
+					Ranks:      []uint32{1},
+				},
+			},
+			Ranks: []topology.MemoryRank{
+				{
+					ID:      0,
+					Channel: 0,
+					Size:    2 * 1024 * 1024 * 1024, // 2GB
+				},
+				{
+					ID:      1,
+					Channel: 1,
+					Size:    2 * 1024 * 1024 * 1024, // 2GB
+				},
+			},
+		},
+	}
+
+	// Create domain spec with NUMA topology
+	domain := &api.DomainSpec{
+		CPU: api.CPU{
+			NUMA: &api.NUMA{
+				Cells: []api.NUMACell{
+					{
+						ID:     "0",
+						CPUs:   "0-1",
+						Memory: 4 * 1024 * 1024 * 1024, // 4GB
+						Unit:   "bytes",
+					},
+				},
+			},
+		},
+	}
+
+	// Test memory topology mapping
+	err := MapTopology(vmi, domain, hostTopology)
+	if err != nil {
+		t.Fatalf("MapTopology() failed: %v", err)
+	}
+
+	// Verify memory backing was configured
+	if domain.MemoryBacking == nil {
+		t.Error("Memory backing should be set")
+	}
+	if domain.MemoryBacking.Allocation == nil {
+		t.Error("Memory allocation should be set")
+	}
+	if domain.MemoryBacking.Allocation.Mode != "immediate" {
+		t.Errorf("Expected memory allocation mode 'immediate', got '%s'", domain.MemoryBacking.Allocation.Mode)
 	}
 }
