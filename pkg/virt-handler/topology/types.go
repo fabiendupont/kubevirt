@@ -28,6 +28,7 @@ type HostTopology struct {
 	Memory  *MemoryTopology  `json:"memory,omitempty"`
 	Network *NetworkTopology `json:"network,omitempty"`
 	Storage *StorageTopology `json:"storage,omitempty"`
+	IOThread *IOThreadTopology `json:"iothread,omitempty"`
 }
 
 // CPUTopology represents the CPU topology of the host
@@ -198,4 +199,34 @@ type StorageNamespace struct {
 	Controller uint32 `json:"controller"`
 	Size       uint64 `json:"size"`
 	Type       string `json:"type"`
+}
+
+// IOThreadTopology represents the I/O Thread topology of the host
+type IOThreadTopology struct {
+	Pools      []IOThreadPool `json:"pools"`
+	Policies   []IOThreadPolicy `json:"policies"`
+	Affinities []IOThreadAffinity `json:"affinities"`
+}
+
+// IOThreadPool represents an I/O Thread pool
+type IOThreadPool struct {
+	ID          uint32   `json:"id"`
+	Name        string   `json:"name"`
+	ThreadCount uint32   `json:"threadCount"`
+	CPUs        []uint32 `json:"cpus"`
+	NUMA        uint32   `json:"numa"`
+}
+
+// IOThreadPolicy represents an I/O Thread policy
+type IOThreadPolicy struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Type        string `json:"type"` // shared, auto, supplementalPool
+}
+
+// IOThreadAffinity represents I/O Thread CPU affinity
+type IOThreadAffinity struct {
+	ThreadID uint32   `json:"threadId"`
+	CPUs     []uint32 `json:"cpus"`
+	NUMA     uint32   `json:"numa"`
 }

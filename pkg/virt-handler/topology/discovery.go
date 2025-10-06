@@ -35,6 +35,7 @@ type TopologyDiscovery struct {
 	memoryTopology  *MemoryTopology
 	networkTopology *NetworkTopology
 	storageTopology *StorageTopology
+	iothreadTopology *IOThreadTopology
 
 	// Cache for discovered topology
 	cachedTopology *HostTopology
@@ -107,6 +108,13 @@ func (td *TopologyDiscovery) DiscoverHostTopology() (*HostTopology, error) {
 		return nil, fmt.Errorf("failed to discover storage topology: %v", err)
 	}
 
+	// Discover I/O Thread topology
+	iothreadTopology, err := td.DiscoverIOThreadTopology()
+	if err != nil {
+		log.Log.Reason(err).Error("Failed to discover I/O Thread topology")
+		return nil, fmt.Errorf("failed to discover I/O Thread topology: %v", err)
+	}
+
 	// Create complete host topology
 	hostTopology := &HostTopology{
 		CPU:     cpuTopology,
@@ -116,6 +124,7 @@ func (td *TopologyDiscovery) DiscoverHostTopology() (*HostTopology, error) {
 		Memory:  memoryTopology,
 		Network: networkTopology,
 		Storage: storageTopology,
+		IOThread: iothreadTopology,
 	}
 
 	// Cache the discovered topology
@@ -180,4 +189,11 @@ func (td *TopologyDiscovery) GetStorageTopology() *StorageTopology {
 	td.discoveryMutex.RLock()
 	defer td.discoveryMutex.RUnlock()
 	return td.storageTopology
+}
+
+// GetIOThreadTopology returns the discovered I/O Thread topology
+func (td *TopologyDiscovery) GetIOThreadTopology() *IOThreadTopology {
+	td.discoveryMutex.RLock()
+	defer td.discoveryMutex.RUnlock()
+	return td.iothreadTopology
 }

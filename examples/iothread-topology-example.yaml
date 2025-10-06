@@ -1,0 +1,131 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachineInstance
+metadata:
+  name: topology-iothread-example
+spec:
+  domain:
+    # Enable topology mapping
+    topology:
+      mapping:
+        enabled: true
+    
+    # Configure I/O Thread policy
+    ioThreadsPolicy: auto
+    
+    # Configure I/O Threads
+    ioThreads:
+      supplementalPoolThreadCount: 4
+    
+    # CPU configuration
+    cpu:
+      cores: 4
+      sockets: 1
+      threads: 1
+      dedicatedCpuPlacement: true
+    
+    # Memory configuration
+    memory:
+      guest: 4Gi
+      hugepages:
+        pageSize: 2Mi
+    
+    # Devices configuration
+    devices:
+      # Disks with dedicated I/O Threads
+      disks:
+      - name: disk1
+        disk:
+          bus: virtio
+        dedicatedIOThread: true
+      - name: disk2
+        disk:
+          bus: virtio
+        dedicatedIOThread: true
+      - name: disk3
+        disk:
+          bus: virtio
+        dedicatedIOThread: false  # Will use shared I/O Thread
+    
+      # Network interfaces
+      interfaces:
+      - name: default
+        masquerade: {}
+    
+    # Resources
+    resources:
+      requests:
+        memory: 4Gi
+        cpu: 4
+      limits:
+        memory: 4Gi
+        cpu: 4
+
+  # Termination grace period
+  terminationGracePeriodSeconds: 0
+
+---
+# Example with supplemental pool policy
+apiVersion: kubevirt.io/v1
+kind: VirtualMachineInstance
+metadata:
+  name: topology-iothread-supplemental-example
+spec:
+  domain:
+    # Enable topology mapping
+    topology:
+      mapping:
+        enabled: true
+    
+    # Configure I/O Thread policy
+    ioThreadsPolicy: supplementalPool
+    
+    # Configure I/O Threads
+    ioThreads:
+      supplementalPoolThreadCount: 8
+    
+    # CPU configuration
+    cpu:
+      cores: 8
+      sockets: 1
+      threads: 1
+      dedicatedCpuPlacement: true
+    
+    # Memory configuration
+    memory:
+      guest: 8Gi
+      hugepages:
+        pageSize: 2Mi
+    
+    # Devices configuration
+    devices:
+      # Multiple disks using supplemental pool
+      disks:
+      - name: disk1
+        disk:
+          bus: virtio
+      - name: disk2
+        disk:
+          bus: virtio
+      - name: disk3
+        disk:
+          bus: virtio
+      - name: disk4
+        disk:
+          bus: virtio
+    
+      # Network interfaces
+      interfaces:
+      - name: default
+        masquerade: {}
+    
+    # Resources
+    resources:
+      requests:
+        memory: 8Gi
+        cpu: 8
+      limits:
+        memory: 8Gi
+        cpu: 8
+
+  # Termination grace period
+  terminationGracePeriodSeconds: 0

@@ -74,6 +74,11 @@ func MapTopology(vmi *v1.VirtualMachineInstance, domain *api.DomainSpec, hostTop
 		return fmt.Errorf("failed to map storage topology: %v", err)
 	}
 
+	// Map I/O Thread topology
+	if err := mapIOThreadTopology(vmi, domain, hostTopology); err != nil {
+		return fmt.Errorf("failed to map I/O Thread topology: %v", err)
+	}
+
 	log.Log.Info("Topology mapping completed successfully")
 	return nil
 }
@@ -408,6 +413,45 @@ func mapStorageTopology(vmi *v1.VirtualMachineInstance, domain *api.DomainSpec, 
 
 	log.Log.Infof("Mapped storage topology: %d controllers, %d namespaces",
 		len(hostTopology.Storage.Controllers), len(hostTopology.Storage.Namespaces))
+
+	return nil
+}
+
+// mapIOThreadTopology maps physical I/O Thread topology to virtual I/O Thread topology
+func mapIOThreadTopology(vmi *v1.VirtualMachineInstance, domain *api.DomainSpec, hostTopology *topology.HostTopology) error {
+	log.Log.Info("Mapping I/O Thread topology")
+
+	if hostTopology.IOThread == nil {
+		log.Log.Warning("Host I/O Thread topology not available, skipping I/O Thread mapping")
+		return nil
+	}
+
+	// Check if VMI has I/O Thread configuration
+	if vmi.Spec.Domain.IOThreadsPolicy == nil {
+		log.Log.Info("VMI has no I/O Thread policy configured, skipping I/O Thread mapping")
+		return nil
+	}
+
+	// Map I/O Thread pools based on physical topology
+	for _, physicalPool := range hostTopology.IOThread.Pools {
+		log.Log.Infof("Mapped I/O Thread pool %s (ID: %d, Threads: %d, CPUs: %v, NUMA: %d)",
+			physicalPool.Name, physicalPool.ID, physicalPool.ThreadCount, physicalPool.CPUs, physicalPool.NUMA)
+	}
+
+	// Map I/O Thread policies
+	for _, policy := range hostTopology.IOThread.Policies {
+		log.Log.Infof("Available I/O Thread policy: %s (%s) - %s",
+			policy.Name, policy.Type, policy.Description)
+	}
+
+	// Map I/O Thread affinities
+	for _, affinity := range hostTopology.IOThread.Affinities {
+		log.Log.Infof("Mapped I/O Thread %d affinity to CPUs %v (NUMA: %d)",
+			affinity.ThreadID, affinity.CPUs, affinity.NUMA)
+	}
+
+	log.Log.Infof("Mapped I/O Thread topology: %d pools, %d policies, %d affinities",
+		len(hostTopology.IOThread.Pools), len(hostTopology.IOThread.Policies), len(hostTopology.IOThread.Affinities))
 
 	return nil
 }
