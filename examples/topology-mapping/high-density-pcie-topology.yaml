@@ -1,0 +1,57 @@
+# PCIe Topology Mapping Example
+# This example shows how to enable PCIe topology mapping in KubeVirt
+# Optimized for complex systems with multiple GPUs and PCIe hierarchies
+
+apiVersion: kubevirt.io/v1
+kind: VirtualMachineInstance
+metadata:
+  name: high-density-pcie-topology-example
+spec:
+  domain:
+    # Enable topology mapping
+    topology:
+      mapping:
+        enabled: true
+    cpu:
+      cores: 16
+      sockets: 2
+      threads: 2
+    memory:
+      guest: 32Gi
+    devices:
+      # Multiple GPUs (complex PCIe scenario)
+      gpus:
+      - name: gpu1
+        deviceName: nvidia.com/gpu
+      - name: gpu2
+        deviceName: nvidia.com/gpu
+      - name: gpu3
+        deviceName: nvidia.com/gpu
+      - name: gpu4
+        deviceName: nvidia.com/gpu
+      # High-speed NVMe storage
+      disks:
+        - name: nvme1
+          disk:
+            bus: virtio
+            pciAddress: "0000:01:00.0"
+        - name: nvme2
+          disk:
+            bus: virtio
+            pciAddress: "0000:02:00.0"
+      # High-speed network interfaces
+      interfaces:
+        - name: net1
+          bridge: {}
+          pciAddress: "0000:03:00.0"
+        - name: net2
+          bridge: {}
+          pciAddress: "0000:04:00.0"
+  # This will be used by topology discovery
+  resources:
+    requests:
+      memory: 32Gi
+      cpu: 16
+    limits:
+      memory: 32Gi
+      cpu: 16

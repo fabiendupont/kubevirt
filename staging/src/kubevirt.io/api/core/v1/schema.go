@@ -221,6 +221,9 @@ type DomainSpec struct {
 	// Launch Security setting of the vmi.
 	// +optional
 	LaunchSecurity *LaunchSecurity `json:"launchSecurity,omitempty"`
+	// Topology configuration for the vmi.
+	// +optional
+	Topology *Topology `json:"topology,omitempty"`
 }
 
 // Chassis specifies the chassis info passed to the domain.
@@ -779,6 +782,22 @@ type DiskTarget struct {
 type LaunchSecurity struct {
 	// AMD Secure Encrypted Virtualization (SEV).
 	SEV *SEV `json:"sev,omitempty"`
+}
+
+// Topology configuration for automatic topology mapping.
+type Topology struct {
+	// Enable automatic mapping of physical topology to virtual topology
+	// When enabled, the VM will see accurate CPU, NUMA, PCIe, and cache topology
+	// that matches the physical hardware characteristics.
+	// +optional
+	Mapping *TopologyMapping `json:"mapping,omitempty"`
+}
+
+// TopologyMapping configuration for automatic topology mapping.
+type TopologyMapping struct {
+	// Enable automatic topology mapping
+	// +optional
+	Enabled bool `json:"enabled,omitempty"`
 }
 
 type SEV struct {

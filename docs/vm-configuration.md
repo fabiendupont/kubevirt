@@ -448,3 +448,92 @@ spec:
     containerDisk:
       image: test/image
 ```
+
+## Topology Mapping
+
+KubeVirt provides automatic topology mapping to ensure optimal performance by exposing accurate hardware topology to virtual machines. This feature addresses the critical need for proper topology representation in multi-GPU and high-performance workloads.
+
+### Overview
+
+Topology mapping automatically discovers and maps physical hardware topology (CPU, NUMA, PCIe) to the virtual machine's topology. This ensures that:
+
+- **Multi-GPU workloads** see accurate PCIe topology for optimal GPU-to-GPU communication
+- **NUMA-aware applications** can make informed decisions about memory and CPU placement
+- **Performance-critical workloads** benefit from proper hardware topology exposure
+- **Device filtering** only discovers topology for passed-through devices (performance optimization)
+
+### Enabling Topology Mapping
+
+Enable topology mapping in your VMI specification:
+
+```yaml
+apiVersion: kubevirt.io/v1
+kind: VirtualMachineInstance
+spec:
+  domain:
+    topology:
+      mapping:
+        enabled: true  # Enable automatic topology mapping
+    devices:
+      gpus:
+      - name: gpu1
+        deviceName: nvidia.com/gpu
+      hostDevices:
+      - name: nvme1
+        deviceName: nvme.com/nvme
+        pciAddress: "0000:01:00.0"
+```
+
+### PCIe Topology Mapping
+
+PCIe topology mapping discovers and maps the physical PCIe hierarchy (root complexes, switches, bridges, expanders) to the virtual machine's PCIe topology.
+
+#### How It Works
+
+1. **Device Extraction**: Extracts PCI addresses from VMI specification (hostDevices, GPUs)
+2. **Targeted Discovery**: Only discovers PCIe topology for passed-through devices
+3. **Hierarchy Building**: Builds minimal PCIe topology containing only relevant devices
+4. **Libvirt Mapping**: Generates appropriate PCIe controllers in libvirt XML
+
+#### Complex PCIe Systems Support
+
+The implementation handles complex PCIe hierarchies including:
+
+- **Multiple GPUs** across multiple NUMA nodes
+- **Complex PCIe hierarchies** with multiple levels of switches and expanders
+- **High-density PCIe layouts** requiring expander buses
+- **NUMA-aware device placement** for optimal performance
+
+#### Automatic Expander Detection
+
+The system automatically detects when PCIe expander buses are needed based on device density per root complex. When a root complex has more than 8 devices, it creates PCIe expander buses to handle the high-density layout.
+
+#### Generated Libvirt XML
+
+The implementation generates appropriate PCIe controllers:
+
+```xml
+<!-- Root complex controllers -->
+<controller type="pci" index="0" model="pcie-root"/>
+<controller type="pci" index="1" model="pcie-root"/>
+
+<!-- PCIe expander buses for complex systems -->
+<controller type="pci" index="101" model="pcie-expander-bus"/>
+<controller type="pci" index="102" model="pcie-expander-bus"/>
+
+<!-- PCIe switches -->
+<controller type="pci" index="2" model="pcie-switch-upstream-port"/>
+<controller type="pci" index="3" model="pcie-switch-upstream-port"/>
+```
+
+### Benefits
+
+- **Performance**: Avoids scanning hundreds of irrelevant PCI devices
+- **Relevance**: Only discovers topology for devices the VM will see
+- **Scalability**: Works efficiently on large servers with many PCI devices
+- **Multi-GPU Support**: Enables accurate PCIe topology for GPU workloads
+- **Complex System Support**: Automatic detection of PCIe expander buses
+
+### Example Configuration
+
+See `examples/topology-mapping/high-density-pcie-topology.yaml` for a complete example of a complex PCIe system configuration.
